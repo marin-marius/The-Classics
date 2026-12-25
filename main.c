@@ -9,7 +9,6 @@
 #define MAX_COLUMN_NUMBER 500
 
 
-void task1();
 void task2();
 void task3();
 void task4();
@@ -68,6 +67,34 @@ void free_matrix(int N, int **matrix)
   free(matrix);
 }
 
+int task1(int *c, unsigned long long *r, int N, int M, int **matrix)
+{
+  if(scanf("%d", c) != 1 || *c < MIN_COLUMN_NUMBER - 1 || *c >= M) return 1;
+  if(scanf("%llu", r) != 1) return 1;
+  unsigned modulo_rotation_number = *r % (unsigned long long)N;
+  int aux;
+  for(int i = 0; i<modulo_rotation_number;i++)
+  {
+    aux = matrix[0][*c];
+    for(int rot=0;rot<N-1;rot++)
+    {
+      matrix[rot][*c] = matrix[rot+1][*c];
+    }
+    matrix[N-1][*c]=aux;
+  } 
+  return 0;
+}
+
+void display_matrix(int N, int M, int **matrix)
+{
+  for(int i=0;i<N;i++)
+  {
+    for(int j=0;j<M;j++)
+      printf("%d", matrix[i][j]);
+    printf("\n");
+  }
+}
+
 int main(void)
 {
   int task_number;
@@ -89,8 +116,12 @@ int main(void)
   switch(task_number)
   {
     case 1:
-      task1();
+    {
+      int c;
+      unsigned long long r;
+      task1(&c, &r, N, M, matrix);
       break;
+    }
     case 2:
       task2();
       break;
@@ -104,6 +135,7 @@ int main(void)
       task5();
       break;
   };
+  display_matrix(N, M, matrix);
   free_matrix(N, matrix);
   return 0;
 }
