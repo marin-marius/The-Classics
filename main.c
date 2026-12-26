@@ -7,9 +7,133 @@
 #define MIN_COLUMN_NUMBER 1
 #define MAX_LINE_NUMBER 1000
 #define MAX_COLUMN_NUMBER 500
+#define START_CADRAN 0
+#define END_CADRAN 2
+
+#define SCOR_DIAGONALA 7
+#define SCOR_X 21
 
 
-void task2();
+
+//pe o linie se afla macar 3 simboluri identice
+int combinatie_linie(int M, int **matrix, int linie, int *lungime_max, int *element_lungime_max)
+{
+  //scorul asociat este lungime_max, daca mai >=3
+  // trebuie sa ies cu lungimea maxima a unei secvente si ce element anume apare
+  int lungime = 1, element = matrix[linie][0];
+  *lungime_max = 1; *element_lungime_max = element;
+
+  for(int i=1;i<M;i++) //parcurg o linie
+  {
+    if(matrix[linie][i]==element)
+      lungime++;
+    else
+    {
+      if(lungime > *lungime_max)
+      {
+        *lungime_max=lungime;
+        *element_lungime_max=element;
+      }
+      lungime=1;
+      element=matrix[linie][i];
+    }
+  }
+
+  if(lungime > *lungime_max)
+  {
+    *lungime_max=lungime;
+    *element_lungime_max=element;
+  }
+  return 0;
+}
+
+
+
+void combinatie_diagonale(int **matrix, int nr_x, int *element_triplet_principal, int *element_triplet_secundar)
+{
+  *element_triplet_principal=-1;
+  *element_triplet_secundar=-1;
+  if(matrix[0][nr_x]==matrix[1][nr_x+1] && matrix[1][nr_x+1]==matrix[2][nr_x+2])
+  {
+    //diag principala
+    *element_triplet_principal=matrix[0][nr_x];
+  }
+  if(matrix[0][nr_x+2]==matrix[1][nr_x+1] && matrix[1][nr_x+1]==matrix[2][nr_x])
+  {
+    //diag secund
+    *element_triplet_secundar=matrix[0][nr_x+2];
+  }
+}
+
+int scor_cadran(int N, int M, int **matrix)
+{
+  int fr[10]={0}, unique=0;
+  for(int i=START_CADRAN;i<=END_CADRAN &&i<N;i++)
+    for(int j=0;j<M;j++)
+      fr[matrix[i][j]]++;
+  for(int i=0;i<=9;i++)
+    if(fr[i]!=0) unique++;
+  if(unique<=2)
+    return 100;
+  if(unique<=4)
+      return 15;
+  return 0;
+}
+
+
+void task2(int N, int M, int **matrix, int *nr_combinatii_castigatoare, int *scor)
+{
+  *nr_combinatii_castigatoare=0;
+  *scor=scor_cadran(N, M, matrix);
+  int element_combinatie_linie, element_combinatie_principala, element_combinatie_secundara;
+  int lungime;
+  if(N>=3)
+  {
+    for(int i=0;i<M-2;i++)
+    {
+      combinatie_diagonale(matrix, i, &element_combinatie_principala, &element_combinatie_secundara);
+      if(element_combinatie_principala!=-1 && element_combinatie_principala == element_combinatie_secundara)
+      {
+        //X castigator
+        (*scor)+=SCOR_X;
+        if(element_combinatie_principala==7)
+          (*scor)+=SCOR_X; //dublu
+        (*nr_combinatii_castigatoare)++;  
+      }
+      else
+      {
+        //i check diagonals separately
+        if(element_combinatie_principala!=-1)
+        {
+          (*scor)+=SCOR_DIAGONALA;
+          if(element_combinatie_principala==7)
+            (*scor)+=SCOR_DIAGONALA;
+          (*nr_combinatii_castigatoare)++;
+        }
+        if(element_combinatie_secundara!=-1)
+        {
+          (*scor)+=SCOR_DIAGONALA;
+          if(element_combinatie_secundara==7)
+            (*scor)+=SCOR_DIAGONALA;
+          (*nr_combinatii_castigatoare)++;
+        }
+      }
+    }
+  }
+  
+  for(int i=START_CADRAN; i<=END_CADRAN&&i<N;i++)
+  {
+    combinatie_linie(M,matrix,i, &lungime, &element_combinatie_linie);
+    if(lungime>=3)
+    {
+      (*nr_combinatii_castigatoare)++;
+      (*scor) += lungime;
+      if (element_combinatie_linie==7)
+        (*scor)+=lungime; //dublu
+    }
+  }
+}
+
 void task3();
 void task4();
 void task5();
@@ -75,12 +199,12 @@ int task1(int *c, unsigned long long *r, int N, int M, int **matrix)
   int aux;
   for(int i = 0; i<modulo_rotation_number;i++)
   {
-    aux = matrix[0][*c];
-    for(int rot=0;rot<N-1;rot++)
+    aux = matrix[N-1][*c];
+    for(int rot=N-1;rot>0;rot--)
     {
-      matrix[rot][*c] = matrix[rot+1][*c];
+      matrix[rot][*c] = matrix[rot-1][*c];
     }
-    matrix[N-1][*c]=aux;
+    matrix[0][*c]=aux;
   } 
   return 0;
 }
@@ -90,7 +214,7 @@ void display_matrix(int N, int M, int **matrix)
   for(int i=0;i<N;i++)
   {
     for(int j=0;j<M;j++)
-      printf("%d", matrix[i][j]);
+      printf("%d ", matrix[i][j]);
     printf("\n");
   }
 }
@@ -98,7 +222,6 @@ void display_matrix(int N, int M, int **matrix)
 int main(void)
 {
   int task_number;
-  printf("Task number: ");
   if(scanf("%d", &task_number) != 1 || task_number < 1 || task_number > 5)
   {
     fprintf(stderr, "Invalid task number.");
@@ -120,11 +243,16 @@ int main(void)
       int c;
       unsigned long long r;
       task1(&c, &r, N, M, matrix);
+      display_matrix(N, M, matrix);
       break;
     }
     case 2:
-      task2();
+    { 
+      int nr_combinatii, scor;
+      task2(N,M,matrix, &nr_combinatii, &scor);
+      printf("%d\n%d\n", nr_combinatii, scor);
       break;
+    }
     case 3:
       task3();
       break;
@@ -135,7 +263,6 @@ int main(void)
       task5();
       break;
   };
-  display_matrix(N, M, matrix);
   free_matrix(N, matrix);
   return 0;
 }
